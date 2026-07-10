@@ -1,0 +1,62 @@
+bot:
+  mode: observe
+  max_actions_per_second: 5
+  max_runtime_minutes: 180
+
+capture:
+  provider: frame_replay
+  # For live authorized capture, prefer one of:
+  # - client_framebuffer
+  # - shared_texture
+  # - shared_memory_image
+  # - graphics_api
+  replay_directory: assets/sample_frames
+  target_fps: 5
+  pixel_format: BGR8
+
+vision:
+  min_confidence:
+    monitoring_alert: 0.60
+    health_mana_action: 0.90
+    combat_action: 0.80
+    loot_action: 0.75
+    death_disconnect: 0.95
+  regions:
+    game_view: { x: 320, y: 40, width: 960, height: 704 }
+    minimap: { x: 1740, y: 25, width: 150, height: 150 }
+    health_bar: { x: 1740, y: 120, width: 140, height: 16 }
+    mana_bar: { x: 1740, y: 142, width: 140, height: 16 }
+    battle_list: { x: 1550, y: 180, width: 340, height: 260 }
+    inventory: { x: 1550, y: 450, width: 340, height: 420 }
+    chat: { x: 320, y: 760, width: 960, height: 260 }
+    status_bar: { x: 320, y: 1020, width: 960, height: 40 }
+  templates_directory: assets/templates
+  enable_ocr: true
+
+combat:
+  enabled: false
+  min_health_percent: 60
+  escape_health_percent: 30
+  max_creatures: 3
+  target_priority:
+    - Dragon
+    - Dragon Lord
+
+loot:
+  enabled: false
+  min_capacity: 50
+  whitelist:
+    - gold coin
+    - dragon ham
+    - green dragon leather
+
+route:
+  name: dragon_lair
+  loop: true
+  waypoints:
+    - x: 32000
+      y: 32000
+      z: 7
+    - x: 32010
+      y: 32000
+      z: 7

@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.local/contracts/vision-events.schema.json",
+  "title": "Vision Monitoring Event",
+  "type": "object",
+  "required": ["schemaVersion", "eventId", "timestamp", "frameId", "kind", "severity", "confidence", "payload"],
+  "properties": {
+    "schemaVersion": { "type": "string", "const": "1.0" },
+    "eventId": { "type": "string", "minLength": 1 },
+    "timestamp": { "type": "string", "format": "date-time" },
+    "frameId": { "type": "string", "minLength": 1 },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "HEALTH_CHANGED",
+        "MANA_CHANGED",
+        "CREATURE_DETECTED",
+        "TARGET_CHANGED",
+        "LOOT_DETECTED",
+        "DAMAGE_DETECTED",
+        "CHAT_ALERT",
+        "DISCONNECTED",
+        "DEATH_DETECTED",
+        "LOW_CONFIDENCE_STATE",
+        "CAPTURE_FAILED"
+      ]
+    },
+    "severity": { "type": "string", "enum": ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] },
+    "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+    "payload": { "type": "object", "additionalProperties": true }
+  },
+  "additionalProperties": false
+}
