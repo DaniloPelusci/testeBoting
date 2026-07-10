@@ -1,0 +1,254 @@
+openapi: 3.1.0
+info:
+  title: Private Game Telemetry API
+  version: 1.0.0
+  description: Structured telemetry and authorized command contract for the private game environment.
+servers:
+  - url: http://localhost:8765
+paths:
+  /health:
+    get:
+      summary: Check telemetry service health
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+  /version:
+    get:
+      summary: Get telemetry schema and service version
+      responses:
+        '200':
+          description: Version information
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VersionResponse'
+  /state/current:
+    get:
+      summary: Get latest complete game state snapshot
+      responses:
+        '200':
+          description: Current game state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GameStateSnapshot'
+  /commands:
+    post:
+      summary: Submit an authorized client command
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Command'
+      responses:
+        '202':
+          description: Command accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommandAccepted'
+components:
+  schemas:
+    HealthResponse:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+    VersionResponse:
+      type: object
+      required: [serviceVersion, schemaVersion]
+      properties:
+        serviceVersion:
+          type: string
+        schemaVersion:
+          type: string
+    Position:
+      type: object
+      required: [x, y, z]
+      properties:
+        x: { type: integer }
+        y: { type: integer }
+        z: { type: integer }
+    Player:
+      type: object
+      required: [id, name, position, direction, health, maxHealth, mana, maxMana, capacity, experience, level, dead]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        position: { $ref: '#/components/schemas/Position' }
+        direction:
+          type: string
+          enum: [NORTH, EAST, SOUTH, WEST]
+        health: { type: integer, minimum: 0 }
+        maxHealth: { type: integer, minimum: 1 }
+        mana: { type: integer, minimum: 0 }
+        maxMana: { type: integer, minimum: 0 }
+        capacity: { type: number, minimum: 0 }
+        experience: { type: integer, minimum: 0 }
+        level: { type: integer, minimum: 1 }
+        targetId:
+          type: [integer, 'null']
+        dead: { type: boolean }
+    Creature:
+      type: object
+      required: [id, name, position, healthPercent, hostile, attackingPlayer]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        position: { $ref: '#/components/schemas/Position' }
+        healthPercent: { type: integer, minimum: 0, maximum: 100 }
+        hostile: { type: boolean }
+        attackingPlayer: { type: boolean }
+    GroundItem:
+      type: object
+      required: [id, name, position, amount, weight]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        position: { $ref: '#/components/schemas/Position' }
+        amount: { type: integer, minimum: 1 }
+        weight: { type: number, minimum: 0 }
+        value: { type: number, minimum: 0 }
+    InventoryItem:
+      type: object
+      required: [id, name, amount, weight]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        amount: { type: integer, minimum: 1 }
+        weight: { type: number, minimum: 0 }
+    Resource:
+      type: object
+      required: [name, current, minimum]
+      properties:
+        name: { type: string }
+        current: { type: integer, minimum: 0 }
+        minimum: { type: integer, minimum: 0 }
+    Skill:
+      type: object
+      required: [name, level, percent]
+      properties:
+        name: { type: string }
+        level: { type: integer, minimum: 0 }
+        percent: { type: integer, minimum: 0, maximum: 100 }
+    MapState:
+      type: object
+      required: [knownTiles, obstacles, walkableAreas]
+      properties:
+        knownTiles:
+          type: array
+          items: { $ref: '#/components/schemas/Position' }
+        obstacles:
+          type: array
+          items: { $ref: '#/components/schemas/Position' }
+        walkableAreas:
+          type: array
+          items: { $ref: '#/components/schemas/Position' }
+    CombatState:
+      type: object
+      required: [inCombat, attackers]
+      properties:
+        inCombat: { type: boolean }
+        targetId:
+          type: [integer, 'null']
+        attackers:
+          type: array
+          items: { type: integer }
+    Message:
+      type: object
+      required: [kind, text]
+      properties:
+        kind: { type: string }
+        text: { type: string }
+    Cooldown:
+      type: object
+      required: [name, remainingMs]
+      properties:
+        name: { type: string }
+        remainingMs: { type: integer, minimum: 0 }
+    TelemetryEvent:
+      type: object
+      required: [id, kind]
+      properties:
+        id: { type: string }
+        kind:
+          type: string
+          enum: [LOOT, DAMAGE, POSITION_CHANGED, MESSAGE, RESOURCE_CHANGED, TARGET_CHANGED]
+        entityId: { type: integer }
+        amount: { type: number }
+        metadata:
+          type: object
+          additionalProperties: true
+    GameStateSnapshot:
+      type: object
+      required: [type, schemaVersion, sequence, timestamp, source, player, creatures, loot, inventory, resources, skills, map, npcs, combat, messages, connectionStatus, cooldowns, events]
+      properties:
+        type:
+          type: string
+          enum: [snapshot]
+        schemaVersion: { type: string }
+        sequence: { type: integer, minimum: 0 }
+        timestamp: { type: string, format: date-time }
+        source:
+          type: string
+          enum: [server, client, simulator]
+        player: { $ref: '#/components/schemas/Player' }
+        creatures:
+          type: array
+          items: { $ref: '#/components/schemas/Creature' }
+        loot:
+          type: array
+          items: { $ref: '#/components/schemas/GroundItem' }
+        inventory:
+          type: array
+          items: { $ref: '#/components/schemas/InventoryItem' }
+        resources:
+          type: array
+          items: { $ref: '#/components/schemas/Resource' }
+        skills:
+          type: array
+          items: { $ref: '#/components/schemas/Skill' }
+        map: { $ref: '#/components/schemas/MapState' }
+        npcs:
+          type: array
+          items: { $ref: '#/components/schemas/Creature' }
+        combat: { $ref: '#/components/schemas/CombatState' }
+        messages:
+          type: array
+          items: { $ref: '#/components/schemas/Message' }
+        connectionStatus:
+          type: string
+          enum: [CONNECTED, DISCONNECTED, RECONNECTING]
+        cooldowns:
+          type: array
+          items: { $ref: '#/components/schemas/Cooldown' }
+        events:
+          type: array
+          items: { $ref: '#/components/schemas/TelemetryEvent' }
+    Command:
+      type: object
+      required: [commandId, timestamp, actorId, type, payload]
+      properties:
+        commandId: { type: string }
+        timestamp: { type: string, format: date-time }
+        actorId: { type: integer }
+        type:
+          type: string
+          enum: [MOVE, ATTACK, USE_ITEM, LOOT, STOP]
+        payload:
+          type: object
+          additionalProperties: true
+    CommandAccepted:
+      type: object
+      required: [accepted, commandId]
+      properties:
+        accepted: { type: boolean }
+        commandId: { type: string }
+webhooks: {}
